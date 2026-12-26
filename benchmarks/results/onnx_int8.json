@@ -1,0 +1,69 @@
+{
+  "timestamp_utc": "2026-12-26T17:20:28.917609+00:00",
+  "model_id": "BAAI/bge-base-en-v1.5",
+  "backend": "onnx_int8_avx2",
+  "device": "cpu",
+  "model_loading": {
+    "load_time_s": 0.7151,
+    "rss_before_mb": 374.57,
+    "rss_after_mb": 543.27,
+    "model_rss_delta_mb": 168.7
+  },
+  "single_query_latency": {
+    "num_requests": 24,
+    "min_ms": 20.33,
+    "mean_ms": 25.67,
+    "p50_ms": 25.49,
+    "p95_ms": 30.17,
+    "p99_ms": 30.92
+  },
+  "batch_scaling": [
+    {
+      "batch_size": 1,
+      "num_texts": 64,
+      "total_time_s": 2.1853,
+      "ms_per_text": 34.15,
+      "throughput_texts_per_s": 29.29
+    },
+    {
+      "batch_size": 4,
+      "num_texts": 64,
+      "total_time_s": 5.0592,
+      "ms_per_text": 79.05,
+      "throughput_texts_per_s": 12.65
+    },
+    {
+      "batch_size": 8,
+      "num_texts": 64,
+      "total_time_s": 4.6521,
+      "ms_per_text": 72.69,
+      "throughput_texts_per_s": 13.76
+    },
+    {
+      "batch_size": 16,
+      "num_texts": 64,
+      "total_time_s": 4.684,
+      "ms_per_text": 73.19,
+      "throughput_texts_per_s": 13.66
+    },
+    {
+      "batch_size": 32,
+      "num_texts": 64,
+      "total_time_s": 3.7442,
+      "ms_per_text": 58.5,
+      "throughput_texts_per_s": 17.09
+    }
+  ],
+  "resources": {
+    "batch_size": 16,
+    "rss_before_mb": 645.02,
+    "rss_after_mb": 645.09,
+    "peak_rss_mb": 645.09,
+    "inference_rss_delta_mb": 0.07,
+    "num_logical_cpus": 12,
+    "avg_cpu_percent_raw": 792.9,
+    "max_cpu_percent_raw": 1087.0,
+    "avg_cpu_percent_normalized": 66.1,
+    "gpu_utilisation": "not_applicable (CPU-only)"
+  }
+}
