@@ -3,7 +3,7 @@ from sentence_transformers import (
     SentenceTransformer,
     export_dynamic_quantized_onnx_model,
 )
-from embedding.config import MODEL_ID
+from embedding.config import MODEL_ID, MODEL_REVISION
 
 EXPORT_DIR = Path("artifacts/bge-base-onnx-int8")
 QUANTIZATION_CONFIG = "avx2"  # Options: "arm64", "avx2", "avx512", "avx512_vnni"
@@ -12,10 +12,11 @@ QUANTIZATION_CONFIG = "avx2"  # Options: "arm64", "avx2", "avx512", "avx512_vnni
 def export_and_quantize() -> None:
     print(f"Exporting '{MODEL_ID}' to ONNX backend...")
     model = SentenceTransformer(
-        MODEL_ID,
-        backend="onnx",
-        model_kwargs={"export": True},
-    )
+    MODEL_ID,
+    revision=MODEL_REVISION,
+    backend="onnx",
+    model_kwargs={"export": True},
+)
 
     # Save tokenizer, pooling, and model configs so the folder can reload cleanly
     EXPORT_DIR.mkdir(parents=True, exist_ok=True)

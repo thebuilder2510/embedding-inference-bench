@@ -1,6 +1,6 @@
 import numpy as np
 from sentence_transformers import SentenceTransformer
-from embedding.config import NORMALIZE_EMBEDDINGS, QUERY_INSTRUCTION
+from embedding.config import EMBEDDING_DIM, NORMALIZE_EMBEDDINGS, QUERY_INSTRUCTION
 
 
 class EmbeddingService:
@@ -16,6 +16,9 @@ class EmbeddingService:
 
     def embed(self, texts: list[str], is_query: bool = False) -> np.ndarray:
         """Convert a list of texts into a 2D numpy array of shape (N, 768)."""
+        if not texts:
+            return np.empty((0, EMBEDDING_DIM), dtype=np.float32)
+
         if is_query:
             texts = [f"{self.query_instruction}{text}" for text in texts]
 
