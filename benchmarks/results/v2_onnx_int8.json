@@ -1,0 +1,292 @@
+{
+  "metadata": {
+    "timestamp_utc": "2026-12-31T05:02:09.989953+00:00",
+    "model_id": "BAAI/bge-base-en-v1.5",
+    "model_revision": "a5beb1e3e68b9ab74eb54cfd186867f64f240e1a",
+    "backend": "onnx_int8",
+    "samples_per_profile": 500,
+    "num_runs": 5,
+    "warmup_samples_per_profile": 30,
+    "cooldown_seconds": 15,
+    "platform": "Windows-11-10.0.26300-SP0",
+    "python_version": "3.12.10",
+    "logical_cpus": 12,
+    "physical_cpus": 10,
+    "ram_gb": 15.65,
+    "torch_num_threads": 10,
+    "omp_num_threads": "unset",
+    "power_scheme": "Power Scheme GUID: 381b4222-f694-41f0-9685-ff5bb260df2e  (Balanced)",
+    "initial_cpu_frequency": {
+      "current_mhz": 1300.0,
+      "min_mhz": 0.0,
+      "max_mhz": 1300.0
+    },
+    "initial_cpu_temperature": {},
+    "versions": {
+      "torch": "2.16.0",
+      "sentence-transformers": "5.7.0",
+      "onnxruntime": "1.32.0",
+      "optimum": "2.1.0",
+      "numpy": "2.5.5",
+      "psutil": "7.2.2"
+    }
+  },
+  "final_cpu_frequency": {
+    "current_mhz": 1300.0,
+    "min_mhz": 0.0,
+    "max_mhz": 1300.0
+  },
+  "final_cpu_temperature": {},
+  "summary": {
+    "short": {
+      "p50_mean_ms": 16.5,
+      "p50_std_ms": 2.93,
+      "p50_cv_percent": 17.78,
+      "p95_mean_ms": 18.71,
+      "p95_std_ms": 3.87,
+      "p95_cv_percent": 20.67,
+      "p99_mean_ms": 25.06,
+      "p99_std_ms": 8.11,
+      "p99_cv_percent": 32.38
+    },
+    "medium": {
+      "p50_mean_ms": 58.67,
+      "p50_std_ms": 1.42,
+      "p50_cv_percent": 2.41,
+      "p95_mean_ms": 64.61,
+      "p95_std_ms": 0.43,
+      "p95_cv_percent": 0.67,
+      "p99_mean_ms": 66.7,
+      "p99_std_ms": 1.15,
+      "p99_cv_percent": 1.72
+    },
+    "long": {
+      "p50_mean_ms": 154.26,
+      "p50_std_ms": 0.71,
+      "p50_cv_percent": 0.46,
+      "p95_mean_ms": 167.53,
+      "p95_std_ms": 6.02,
+      "p95_cv_percent": 3.59,
+      "p99_mean_ms": 177.7,
+      "p99_std_ms": 9.1,
+      "p99_cv_percent": 5.12
+    }
+  },
+  "runs": [
+    {
+      "short": {
+        "min_ms": 10.36,
+        "mean_ms": 18.59,
+        "std_ms": 5.96,
+        "p50_ms": 18.77,
+        "p95_ms": 22.18,
+        "p99_ms": 40.35,
+        "max_ms": 104.46
+      },
+      "medium": {
+        "min_ms": 51.19,
+        "mean_ms": 58.6,
+        "std_ms": 3.85,
+        "p50_ms": 59.49,
+        "p95_ms": 64.4,
+        "p99_ms": 66.02,
+        "max_ms": 67.04
+      },
+      "long": {
+        "min_ms": 143.02,
+        "mean_ms": 154.7,
+        "std_ms": 6.51,
+        "p50_ms": 154.05,
+        "p95_ms": 163.08,
+        "p99_ms": 169.53,
+        "max_ms": 240.57
+      },
+      "_system": {
+        "cpu_frequency_start": {
+          "current_mhz": 1300.0,
+          "min_mhz": 0.0,
+          "max_mhz": 1300.0
+        },
+        "cpu_frequency_end": {
+          "current_mhz": 1300.0,
+          "min_mhz": 0.0,
+          "max_mhz": 1300.0
+        },
+        "cpu_temperature_start": {},
+        "cpu_temperature_end": {}
+      }
+    },
+    {
+      "medium": {
+        "min_ms": 32.46,
+        "mean_ms": 52.43,
+        "std_ms": 10.76,
+        "p50_ms": 56.02,
+        "p95_ms": 65.47,
+        "p99_ms": 68.95,
+        "max_ms": 72.0
+      },
+      "long": {
+        "min_ms": 139.93,
+        "mean_ms": 154.77,
+        "std_ms": 5.89,
+        "p50_ms": 153.77,
+        "p95_ms": 163.97,
+        "p99_ms": 178.55,
+        "max_ms": 212.52
+      },
+      "short": {
+        "min_ms": 14.98,
+        "mean_ms": 18.57,
+        "std_ms": 1.74,
+        "p50_ms": 18.92,
+        "p95_ms": 20.93,
+        "p99_ms": 22.47,
+        "max_ms": 24.77
+      },
+      "_system": {
+        "cpu_frequency_start": {
+          "current_mhz": 1300.0,
+          "min_mhz": 0.0,
+          "max_mhz": 1300.0
+        },
+        "cpu_frequency_end": {
+          "current_mhz": 1300.0,
+          "min_mhz": 0.0,
+          "max_mhz": 1300.0
+        },
+        "cpu_temperature_start": {},
+        "cpu_temperature_end": {}
+      }
+    },
+    {
+      "long": {
+        "min_ms": 85.74,
+        "mean_ms": 149.12,
+        "std_ms": 19.28,
+        "p50_ms": 153.4,
+        "p95_ms": 164.7,
+        "p99_ms": 170.65,
+        "max_ms": 214.93
+      },
+      "short": {
+        "min_ms": 14.83,
+        "mean_ms": 18.8,
+        "std_ms": 2.51,
+        "p50_ms": 19.0,
+        "p95_ms": 22.41,
+        "p99_ms": 25.41,
+        "max_ms": 38.96
+      },
+      "medium": {
+        "min_ms": 48.28,
+        "mean_ms": 58.1,
+        "std_ms": 3.98,
+        "p50_ms": 58.38,
+        "p95_ms": 64.28,
+        "p99_ms": 66.15,
+        "max_ms": 68.49
+      },
+      "_system": {
+        "cpu_frequency_start": {
+          "current_mhz": 1300.0,
+          "min_mhz": 0.0,
+          "max_mhz": 1300.0
+        },
+        "cpu_frequency_end": {
+          "current_mhz": 1300.0,
+          "min_mhz": 0.0,
+          "max_mhz": 1300.0
+        },
+        "cpu_temperature_start": {},
+        "cpu_temperature_end": {}
+      }
+    },
+    {
+      "short": {
+        "min_ms": 9.95,
+        "mean_ms": 12.61,
+        "std_ms": 1.89,
+        "p50_ms": 12.69,
+        "p95_ms": 13.95,
+        "p99_ms": 19.75,
+        "max_ms": 38.3
+      },
+      "medium": {
+        "min_ms": 50.11,
+        "mean_ms": 59.49,
+        "std_ms": 3.46,
+        "p50_ms": 59.77,
+        "p95_ms": 64.48,
+        "p99_ms": 65.85,
+        "max_ms": 66.84
+      },
+      "long": {
+        "min_ms": 140.42,
+        "mean_ms": 155.83,
+        "std_ms": 6.71,
+        "p50_ms": 154.71,
+        "p95_ms": 166.53,
+        "p99_ms": 175.07,
+        "max_ms": 214.77
+      },
+      "_system": {
+        "cpu_frequency_start": {
+          "current_mhz": 1300.0,
+          "min_mhz": 0.0,
+          "max_mhz": 1300.0
+        },
+        "cpu_frequency_end": {
+          "current_mhz": 1300.0,
+          "min_mhz": 0.0,
+          "max_mhz": 1300.0
+        },
+        "cpu_temperature_start": {},
+        "cpu_temperature_end": {}
+      }
+    },
+    {
+      "short": {
+        "min_ms": 9.86,
+        "mean_ms": 12.84,
+        "std_ms": 1.83,
+        "p50_ms": 13.14,
+        "p95_ms": 14.08,
+        "p99_ms": 17.3,
+        "max_ms": 41.14
+      },
+      "medium": {
+        "min_ms": 51.11,
+        "mean_ms": 59.0,
+        "std_ms": 3.65,
+        "p50_ms": 59.69,
+        "p95_ms": 64.43,
+        "p99_ms": 66.54,
+        "max_ms": 68.52
+      },
+      "long": {
+        "min_ms": 141.4,
+        "mean_ms": 158.71,
+        "std_ms": 19.4,
+        "p50_ms": 155.39,
+        "p95_ms": 179.35,
+        "p99_ms": 194.72,
+        "max_ms": 470.77
+      },
+      "_system": {
+        "cpu_frequency_start": {
+          "current_mhz": 1300.0,
+          "min_mhz": 0.0,
+          "max_mhz": 1300.0
+        },
+        "cpu_frequency_end": {
+          "current_mhz": 1300.0,
+          "min_mhz": 0.0,
+          "max_mhz": 1300.0
+        },
+        "cpu_temperature_start": {},
+        "cpu_temperature_end": {}
+      }
+    }
+  ]
+}
