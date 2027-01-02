@@ -1,4 +1,5 @@
 import argparse
+import gc
 import json
 import os
 import platform
@@ -62,9 +63,7 @@ def get_windows_power_scheme() -> str:
             stderr=subprocess.DEVNULL,
             timeout=3,
         ).strip()
-
         return out
-
     except Exception:
         return "unknown"
 
@@ -72,16 +71,13 @@ def get_windows_power_scheme() -> str:
 def get_cpu_frequency() -> dict:
     try:
         freq = psutil.cpu_freq()
-
         if freq is None:
             return {}
-
         return {
             "current_mhz": round(freq.current, 2),
             "min_mhz": round(freq.min, 2),
             "max_mhz": round(freq.max, 2),
         }
-
     except Exception:
         return {}
 
@@ -91,15 +87,11 @@ def get_cpu_temperature() -> dict:
     Temperature sensors are not exposed by every OS/hardware combination.
     Return an empty dictionary when unavailable.
     """
-
     try:
         sensors = psutil.sensors_temperatures()
-
         if not sensors:
             return {}
-
         result = {}
-
         for name, entries in sensors.items():
             result[name] = [
                 {
@@ -108,9 +100,7 @@ def get_cpu_temperature() -> dict:
                 }
                 for entry in entries
             ]
-
         return result
-
     except (AttributeError, OSError):
         return {}
 
@@ -121,6 +111,7 @@ def collect_metadata(
     runs: int,
     warmup: int,
     cooldown: int,
+    short_repeats: int,
 ) -> dict:
 
     pkgs = [
@@ -139,40 +130,30 @@ def collect_metadata(
 
     return {
         "timestamp_utc": datetime.now(timezone.utc).isoformat(),
-
         "model_id": MODEL_ID,
         "model_revision": MODEL_REVISION,
-
         "backend": backend,
-
         "samples_per_profile": samples,
         "num_runs": runs,
         "warmup_samples_per_profile": warmup,
-
         "cooldown_seconds": cooldown,
-
+        "short_repeats": short_repeats,
         "platform": platform.platform(),
         "python_version": platform.python_version(),
-
         "logical_cpus": psutil.cpu_count(logical=True),
         "physical_cpus": psutil.cpu_count(logical=False),
-
         "ram_gb": round(
             psutil.virtual_memory().total / (1024 ** 3),
             2,
         ),
-
         "torch_num_threads": torch.get_num_threads(),
         "omp_num_threads": os.environ.get(
             "OMP_NUM_THREADS",
             "unset",
         ),
-
         "power_scheme": get_windows_power_scheme(),
-
         "initial_cpu_frequency": get_cpu_frequency(),
         "initial_cpu_temperature": get_cpu_temperature(),
-
         "versions": versions,
     }
 
@@ -182,15 +163,10 @@ def collect_metadata(
 # --------------------------------------------------
 
 def load_service(backend: str):
-
     if backend == "fp32":
         return EmbeddingService(load_model())
-
     if backend == "onnx_int8":
-        return OnnxEmbeddingService(
-            load_onnx_int8_model()
-        )
-
+        return OnnxEmbeddingService(load_onnx_int8_model())
     raise ValueError(f"Unsupported backend: {backend}")
 
 
@@ -203,47 +179,37 @@ def measure_latency(
     text: str,
     num_samples: int,
     warmup: int,
+    repeats: int = 1,
 ) -> dict:
 
     # Warm-up phase: excluded from measurements.
     for _ in range(warmup):
-        service.embed(
-            [text],
-            is_query=True,
-        )
+        service.embed([text], is_query=True)
 
     latencies_ms = []
 
-    # Actual measurement phase.
-    for _ in range(num_samples):
+    gc.collect()
+    gc.disable()
+    try:
+        for _ in range(num_samples):
+            t0 = time.perf_counter()
+            for _ in range(repeats):
+                service.embed([text], is_query=True)
+            t1 = time.perf_counter()
+            latencies_ms.append(((t1 - t0) * 1000.0) / repeats)
+    finally:
+        gc.enable()
 
-        t0 = time.perf_counter()
-
-        service.embed(
-            [text],
-            is_query=True,
-        )
-
-        t1 = time.perf_counter()
-
-        latencies_ms.append(
-            (t1 - t0) * 1000.0
-        )
-
-    arr = np.asarray(
-        latencies_ms,
-        dtype=np.float64,
-    )
+    arr = np.asarray(latencies_ms, dtype=np.float64)
 
     return {
+        "repeats_per_sample": repeats,
         "min_ms": round(float(np.min(arr)), 2),
         "mean_ms": round(float(np.mean(arr)), 2),
         "std_ms": round(float(np.std(arr)), 2),
-
         "p50_ms": round(float(np.percentile(arr, 50)), 2),
         "p95_ms": round(float(np.percentile(arr, 95)), 2),
         "p99_ms": round(float(np.percentile(arr, 99)), 2),
-
         "max_ms": round(float(np.max(arr)), 2),
     }
 
@@ -253,70 +219,30 @@ def measure_latency(
 # --------------------------------------------------
 
 def calculate_cv(values: list[float]) -> float:
-
     mean = float(np.mean(values))
     std = float(np.std(values))
-
     if mean == 0:
         return 0.0
-
-    return round(
-        (std / mean) * 100.0,
-        2,
-    )
+    return round((std / mean) * 100.0, 2)
 
 
 def summarize_runs(runs_data: list[dict]) -> dict:
-
     summary = {}
 
     for profile in INPUT_PROFILES:
-
-        p50s = [
-            run[profile]["p50_ms"]
-            for run in runs_data
-        ]
-
-        p95s = [
-            run[profile]["p95_ms"]
-            for run in runs_data
-        ]
-
-        p99s = [
-            run[profile]["p99_ms"]
-            for run in runs_data
-        ]
+        p50s = [run[profile]["p50_ms"] for run in runs_data]
+        p95s = [run[profile]["p95_ms"] for run in runs_data]
+        p99s = [run[profile]["p99_ms"] for run in runs_data]
 
         summary[profile] = {
-
-            "p50_mean_ms": round(
-                float(np.mean(p50s)), 2
-            ),
-
-            "p50_std_ms": round(
-                float(np.std(p50s)), 2
-            ),
-
+            "p50_mean_ms": round(float(np.mean(p50s)), 2),
+            "p50_std_ms": round(float(np.std(p50s)), 2),
             "p50_cv_percent": calculate_cv(p50s),
-
-            "p95_mean_ms": round(
-                float(np.mean(p95s)), 2
-            ),
-
-            "p95_std_ms": round(
-                float(np.std(p95s)), 2
-            ),
-
+            "p95_mean_ms": round(float(np.mean(p95s)), 2),
+            "p95_std_ms": round(float(np.std(p95s)), 2),
             "p95_cv_percent": calculate_cv(p95s),
-
-            "p99_mean_ms": round(
-                float(np.mean(p99s)), 2
-            ),
-
-            "p99_std_ms": round(
-                float(np.std(p99s)), 2
-            ),
-
+            "p99_mean_ms": round(float(np.mean(p99s)), 2),
+            "p99_std_ms": round(float(np.std(p99s)), 2),
             "p99_cv_percent": calculate_cv(p99s),
         }
 
@@ -328,7 +254,6 @@ def summarize_runs(runs_data: list[dict]) -> dict:
 # --------------------------------------------------
 
 def main():
-
     parser = argparse.ArgumentParser(
         description="Phase 1 reproducible embedding benchmark."
     )
@@ -338,109 +263,83 @@ def main():
         choices=["fp32", "onnx_int8"],
         required=True,
     )
-
+    parser.add_argument("--samples", type=int, default=500)
+    parser.add_argument("--runs", type=int, default=5)
+    parser.add_argument("--warmup", type=int, default=30)
+    parser.add_argument("--cooldown", type=int, default=15)
     parser.add_argument(
-        "--samples",
-        type=int,
-        default=500,
-    )
-
-    parser.add_argument(
-        "--runs",
+        "--short-repeats",
         type=int,
         default=5,
-    )
-
-    parser.add_argument(
-        "--warmup",
-        type=int,
-        default=30,
-    )
-
-    parser.add_argument(
-        "--cooldown",
-        type=int,
-        default=15,
+        help="Consecutive calls per timed sample for the short profile to reduce jitter.",
     )
 
     args = parser.parse_args()
 
     if args.samples <= 0 or args.runs <= 0 or args.warmup < 0:
         parser.error("Samples/runs must be positive and warmup non-negative.")
-
     if args.cooldown < 0:
         parser.error("Cooldown cannot be negative.")
+    if args.short_repeats <= 0:
+        parser.error("short-repeats must be positive.")
 
-    # Collect system metadata.
     metadata = collect_metadata(
         backend=args.backend,
         samples=args.samples,
         runs=args.runs,
         warmup=args.warmup,
         cooldown=args.cooldown,
+        short_repeats=args.short_repeats,
     )
 
-    # Load model once.
     print("\nLoading inference service...")
-
     service = load_service(args.backend)
-
     print("Inference service loaded.")
 
     print(
         f"\nBenchmarking backend={args.backend} "
         f"| samples={args.samples} "
-        f"| runs={args.runs}"
+        f"| runs={args.runs} "
+        f"| short_repeats={args.short_repeats}"
     )
-
     print(f"Power scheme: {metadata['power_scheme']}")
-
-    print(
-        f"CPU frequency: "
-        f"{metadata['initial_cpu_frequency']}"
-    )
-
+    print(f"CPU frequency: {metadata['initial_cpu_frequency']}")
     print(
         f"torch_num_threads={metadata['torch_num_threads']} "
         f"| OMP_NUM_THREADS={metadata['omp_num_threads']}"
     )
 
     runs_data = []
-
     profile_names = list(INPUT_PROFILES.keys())
 
     # Rotate profile order between runs to reduce fixed-order bias.
     for run_idx in range(1, args.runs + 1):
-
         print(f"\n--- Run {run_idx}/{args.runs} ---")
-
         run_result = {}
 
         profile_order = (
             profile_names[run_idx - 1:] +
             profile_names[:run_idx - 1]
         )
-
         print(f"Profile order: {profile_order}")
 
         run_start_frequency = get_cpu_frequency()
         run_start_temperature = get_cpu_temperature()
 
         for profile in profile_order:
-
             text = INPUT_PROFILES[profile]
+            repeats = args.short_repeats if profile == "short" else 1
 
-            print(f"\nMeasuring {profile}...")
-
+            print(f"\nMeasuring {profile} (repeats={repeats})...")
             metrics = measure_latency(
                 service=service,
                 text=text,
                 num_samples=args.samples,
                 warmup=args.warmup,
+                repeats=repeats,
             )
 
             run_result[profile] = metrics
-
             print(
                 f"  {profile:<6} | "
                 f"p50={metrics['p50_ms']:>7.2f} ms | "
@@ -454,71 +353,36 @@ def main():
         run_result["_system"] = {
             "cpu_frequency_start": run_start_frequency,
             "cpu_frequency_end": run_end_frequency,
-
             "cpu_temperature_start": run_start_temperature,
             "cpu_temperature_end": run_end_temperature,
         }
 
         runs_data.append(run_result)
 
-        # Cooldown between runs.
         if run_idx < args.runs:
-
-            print(
-                f"\nCooling down for "
-                f"{args.cooldown} seconds..."
-            )
-
+            print(f"\nCooling down for {args.cooldown} seconds...")
             time.sleep(args.cooldown)
 
-    # Statistical summary.
     summary = summarize_runs(runs_data)
 
     report = {
-
         "metadata": metadata,
-
         "final_cpu_frequency": get_cpu_frequency(),
-
         "final_cpu_temperature": get_cpu_temperature(),
-
         "summary": summary,
-
         "runs": runs_data,
     }
 
-    RESULTS_DIR.mkdir(
-        parents=True,
-        exist_ok=True,
-    )
-
+    RESULTS_DIR.mkdir(parents=True, exist_ok=True)
     out_path = RESULTS_DIR / f"v2_{args.backend}.json"
-
-    out_path.write_text(
-        json.dumps(report, indent=2),
-        encoding="utf-8",
-    )
+    out_path.write_text(json.dumps(report, indent=2), encoding="utf-8")
 
     print("\n--- Benchmark Summary ---")
-
     for profile, metrics in summary.items():
-
         print(f"\n{profile.upper()}")
-
-        print(
-            f"p50: {metrics['p50_mean_ms']} ms "
-            f"(CV: {metrics['p50_cv_percent']}%)"
-        )
-
-        print(
-            f"p95: {metrics['p95_mean_ms']} ms "
-            f"(CV: {metrics['p95_cv_percent']}%)"
-        )
-
-        print(
-            f"p99: {metrics['p99_mean_ms']} ms "
-            f"(CV: {metrics['p99_cv_percent']}%)"
-        )
+        print(f"p50: {metrics['p50_mean_ms']} ms (CV: {metrics['p50_cv_percent']}%)")
+        print(f"p95: {metrics['p95_mean_ms']} ms (CV: {metrics['p95_cv_percent']}%)")
+        print(f"p99: {metrics['p99_mean_ms']} ms (CV: {metrics['p99_cv_percent']}%)")
 
     print(f"\nSaved report to: {out_path}")
 
