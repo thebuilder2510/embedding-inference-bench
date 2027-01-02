@@ -15,6 +15,7 @@ from optimization.onnx_service import (
 
 MAX_TEXTS = 64
 MAX_TEXT_LENGTH = 8000
+MAX_TOKENS = 512
 
 service: OnnxEmbeddingService | None = None
 _inference_lock = threading.Lock()
@@ -73,6 +74,7 @@ def health():
         "default_batch_size": DEFAULT_BATCH_SIZE,
         "max_texts": MAX_TEXTS,
         "max_text_length": MAX_TEXT_LENGTH,
+        "max_tokens": MAX_TOKENS,
     }
 
 
@@ -80,6 +82,23 @@ def health():
 def embed(req: EmbedRequest):
     if service is None:
         raise HTTPException(status_code=503, detail="Model not loaded")
+
+    tokenizer = service.model.tokenizer
+    texts_to_check = (
+        [f"{service.query_instruction}{t}" for t in req.texts]
+        if req.is_query
+        else req.texts
+    )
+    for i, text in enumerate(texts_to_check):
+        token_count = len(tokenizer.encode(text, add_special_tokens=True, truncation=False))
+        if token_count > MAX_TOKENS:
+            raise HTTPException(
+                status_code=422,
+                detail=(
+                    f"texts[{i}] has {token_count} tokens, exceeding the model limit "
+                    f"of {MAX_TOKENS} tokens."
+                ),
+            )
 
     t0 = time.perf_counter()
     with _inference_lock:

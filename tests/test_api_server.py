@@ -4,10 +4,21 @@ from fastapi.testclient import TestClient
 import api.server as server
 
 
+class _DummyTokenizer:
+    def encode(self, text: str, add_special_tokens: bool = True, truncation: bool = False) -> list[int]:
+        return text.split()
+
+
+class _DummyModel:
+    tokenizer = _DummyTokenizer()
+
+
 class _DummyService:
+    model = _DummyModel()
+    query_instruction = "Represent this sentence for searching relevant passages: "
+
     def embed(self, texts: list[str], is_query: bool = False, batch_size: int = 8) -> np.ndarray:
         return np.zeros((len(texts), 768), dtype=np.float32)
-
 
 def _get_client() -> TestClient:
     server.service = _DummyService()
@@ -46,3 +57,10 @@ def test_embed_rejects_overlong_text():
     client = _get_client()
     long_text = "a" * (server.MAX_TEXT_LENGTH + 1)
     assert client.post("/embed", json={"texts": [long_text]}).status_code == 422
+
+def test_embed_rejects_over_token_limit():
+    client = _get_client()
+    over_limit = " ".join(["word"] * (server.MAX_TOKENS + 1))
+    resp = client.post("/embed", json={"texts": [over_limit]})
+    assert resp.status_code == 422
+    assert "tokens" in resp.json()["detail"]
