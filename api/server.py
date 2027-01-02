@@ -1,8 +1,9 @@
+import threading
 import time
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 from embedding.config import MODEL_ID, MODEL_REVISION
 from optimization.onnx_service import (
@@ -12,7 +13,11 @@ from optimization.onnx_service import (
     load_onnx_int8_model,
 )
 
+MAX_TEXTS = 64
+MAX_TEXT_LENGTH = 8000
+
 service: OnnxEmbeddingService | None = None
+_inference_lock = threading.Lock()
 
 
 @asynccontextmanager
@@ -34,10 +39,17 @@ app = FastAPI(
 
 
 class EmbedRequest(BaseModel):
-    texts: list[str] = Field(..., min_length=1, description="Texts to embed.")
+    texts: list[str] = Field(..., min_length=1, max_length=MAX_TEXTS, description="Texts to embed.")
     is_query: bool = Field(False, description="Prepend BGE query instruction prefix.")
-    batch_size: int = Field(DEFAULT_BATCH_SIZE, ge=1, le=64)
-    sort_by_length: bool = Field(True, description="Sort by length before batching to reduce padding.")
+    batch_size: int = Field(DEFAULT_BATCH_SIZE, ge=1, le=MAX_TEXTS)
+
+    @field_validator("texts")
+    @classmethod
+    def validate_text_lengths(cls, values: list[str]) -> list[str]:
+        for i, text in enumerate(values):
+            if len(text) > MAX_TEXT_LENGTH:
+                raise ValueError(f"texts[{i}] exceeds max length of {MAX_TEXT_LENGTH} characters.")
+        return values
 
 
 class EmbedResponse(BaseModel):
@@ -46,7 +58,6 @@ class EmbedResponse(BaseModel):
     count: int
     latency_ms: float
     batch_size: int
-    sort_by_length: bool
 
 
 @app.get("/health")
@@ -60,6 +71,8 @@ def health():
         "model_revision": MODEL_REVISION,
         "intra_op_num_threads": DEFAULT_INTRA_OP_THREADS or "default",
         "default_batch_size": DEFAULT_BATCH_SIZE,
+        "max_texts": MAX_TEXTS,
+        "max_text_length": MAX_TEXT_LENGTH,
     }
 
 
@@ -69,12 +82,12 @@ def embed(req: EmbedRequest):
         raise HTTPException(status_code=503, detail="Model not loaded")
 
     t0 = time.perf_counter()
-    vectors = service.embed(
-        texts=req.texts,
-        is_query=req.is_query,
-        batch_size=req.batch_size,
-        sort_by_length=req.sort_by_length,
-    )
+    with _inference_lock:
+        vectors = service.embed(
+            texts=req.texts,
+            is_query=req.is_query,
+            batch_size=req.batch_size,
+        )
     latency_ms = round((time.perf_counter() - t0) * 1000.0, 2)
 
     return EmbedResponse(
@@ -83,5 +96,4 @@ def embed(req: EmbedRequest):
         count=int(vectors.shape[0]),
         latency_ms=latency_ms,
         batch_size=req.batch_size,
-        sort_by_length=req.sort_by_length,
     )
