@@ -1,22 +1,35 @@
 from pathlib import Path
 import numpy as np
+import onnxruntime as ort
 from sentence_transformers import SentenceTransformer
 from embedding.config import NORMALIZE_EMBEDDINGS, QUERY_INSTRUCTION
 
 ONNX_MODEL_DIR = Path("artifacts/bge-base-onnx-int8")
 ONNX_QUANTIZED_FILE = "onnx/model_quint8_avx2.onnx"
+DEFAULT_INTRA_OP_THREADS = None
 
 
 def load_onnx_int8_model(
     model_dir: str | Path = ONNX_MODEL_DIR,
     file_name: str = ONNX_QUANTIZED_FILE,
+    intra_op_num_threads: int | None = DEFAULT_INTRA_OP_THREADS,
 ) -> SentenceTransformer:
     """Load the locally exported INT8 dynamically quantized ONNX model on CPU."""
-    print(f"Loading ONNX INT8 model from '{model_dir}/{file_name}'...")
+    session_options = ort.SessionOptions()
+    if intra_op_num_threads is not None:
+        session_options.intra_op_num_threads = intra_op_num_threads
+        session_options.execution_mode = ort.ExecutionMode.ORT_SEQUENTIAL
+
+    thread_label = intra_op_num_threads if intra_op_num_threads is not None else "default"
+    print(f"Loading ONNX INT8 model from '{model_dir}/{file_name}' (intra_op_num_threads={thread_label})...")
+
     model = SentenceTransformer(
         str(model_dir),
         backend="onnx",
-        model_kwargs={"file_name": file_name},
+        model_kwargs={
+            "file_name": file_name,
+            "session_options": session_options,
+        },
     )
     return model
 

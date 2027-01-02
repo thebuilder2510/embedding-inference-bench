@@ -1,0 +1,70 @@
+{
+  "default": [
+    {
+      "batch_size": 1,
+      "num_batches": 64,
+      "p50_ms": 318.58,
+      "p95_ms": 547.85,
+      "mean_ms": 337.71,
+      "items_per_sec": 2.96
+    },
+    {
+      "batch_size": 4,
+      "num_batches": 16,
+      "p50_ms": 1623.08,
+      "p95_ms": 1858.68,
+      "mean_ms": 1579.44,
+      "items_per_sec": 2.53
+    },
+    {
+      "batch_size": 8,
+      "num_batches": 8,
+      "p50_ms": 3209.82,
+      "p95_ms": 3398.81,
+      "mean_ms": 3167.63,
+      "items_per_sec": 2.53
+    },
+    {
+      "batch_size": 16,
+      "num_batches": 4,
+      "p50_ms": 7122.47,
+      "p95_ms": 8071.19,
+      "mean_ms": 7227.51,
+      "items_per_sec": 2.21
+    }
+  ],
+  "t2": [
+    {
+      "batch_size": 1,
+      "num_batches": 64,
+      "p50_ms": 494.54,
+      "p95_ms": 1442.37,
+      "mean_ms": 568.0,
+      "items_per_sec": 1.76
+    },
+    {
+      "batch_size": 4,
+      "num_batches": 16,
+      "p50_ms": 2727.41,
+      "p95_ms": 3552.47,
+      "mean_ms": 2779.0,
+      "items_per_sec": 1.44
+    },
+    {
+      "batch_size": 8,
+      "num_batches": 8,
+      "p50_ms": 9014.05,
+      "p95_ms": 13080.82,
+      "mean_ms": 7997.04,
+      "items_per_sec": 1.0
+    },
+    {
+      "batch_size": 16,
+      "num_batches": 4,
+      "p50_ms": 19418.25,
+      "p95_ms": 20330.43,
+      "mean_ms": 18184.83,
+      "items_per_sec": 0.88
+    }
+  ]
+}
