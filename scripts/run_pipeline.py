@@ -1,5 +1,5 @@
 from embedding import EmbeddingService, load_model
-from pipeline import InMemoryVectorStore, chunk_text
+from pipeline import InMemoryVectorStore, chunk_text_by_tokens
 
 
 SAMPLE_DOCUMENT = """
@@ -22,12 +22,17 @@ model outputs such as FP16, INT8 quantization, or ONNX Runtime.
 
 
 def main() -> None:
-    # 1. Initialize embedding service (Phase 1)
+    # 1. Initialize embedding service
     model = load_model()
     service = EmbeddingService(model)
 
-    # 2. Chunk the raw document
-    chunks = chunk_text(SAMPLE_DOCUMENT, chunk_size=30, chunk_overlap=8)
+    # 2. Chunk the raw document (WordPiece token-based)
+    chunks = chunk_text_by_tokens(
+        SAMPLE_DOCUMENT,
+        tokenizer=model.tokenizer,
+        max_tokens=48,
+        overlap_tokens=12,
+    )
     print(f"\nCreated {len(chunks)} overlapping chunks.")
 
     # 3. Embed all chunks in one batch (is_query=False for passages)
