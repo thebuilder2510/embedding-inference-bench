@@ -1,0 +1,22 @@
+{
+  "model_id": "BAAI/bge-base-en-v1.5",
+  "model_revision": "a5beb1e3e68b9ab74eb54cfd186867f64f240e1a",
+  "fp32": {
+    "weights_file": "model.safetensors",
+    "disk_mb": 417.67,
+    "rss_before_mb": 375.69,
+    "rss_after_mb": 724.51,
+    "rss_delta_mb": 348.82
+  },
+  "onnx_int8": {
+    "weights_file": "artifacts\\bge-base-onnx-int8\\onnx\\model_quint8_avx2.onnx",
+    "disk_mb": 105.05,
+    "rss_before_mb": 375.65,
+    "rss_after_mb": 543.51,
+    "rss_delta_mb": 167.86
+  },
+  "ratios": {
+    "disk_reduction_x": 3.98,
+    "rss_delta_reduction_x": 2.08
+  }
+}
