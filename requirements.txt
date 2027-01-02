@@ -2,13 +2,7 @@ torch==2.16.0
 sentence-transformers==5.7.0
 onnxruntime==1.32.0
 optimum==2.1.0
-numpy==2.5.5
-psutil==7.2.2
-pytest==9.2.0
-torch==2.16.0
-sentence-transformers==5.7.0
-onnxruntime==1.32.0
-optimum==2.1.0
+optimum-onnx[onnxruntime]==0.1.0
 numpy==2.5.5
 psutil==7.2.2
 pytest==9.2.0
