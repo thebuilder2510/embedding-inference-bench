@@ -7,6 +7,7 @@ from embedding.config import NORMALIZE_EMBEDDINGS, QUERY_INSTRUCTION
 ONNX_MODEL_DIR = Path("artifacts/bge-base-onnx-int8")
 ONNX_QUANTIZED_FILE = "onnx/model_quint8_avx2.onnx"
 DEFAULT_INTRA_OP_THREADS = None
+DEFAULT_BATCH_SIZE = 8
 
 
 def load_onnx_int8_model(
@@ -42,20 +43,57 @@ class OnnxEmbeddingService:
         model: SentenceTransformer,
         normalize_embeddings: bool = NORMALIZE_EMBEDDINGS,
         query_instruction: str = QUERY_INSTRUCTION,
+        default_batch_size: int = DEFAULT_BATCH_SIZE,
     ) -> None:
         self.model = model
         self.normalize_embeddings = normalize_embeddings
         self.query_instruction = query_instruction
+        self.default_batch_size = default_batch_size
 
-    def embed(self, texts: list[str], is_query: bool = False) -> np.ndarray:
-        """Convert a list of texts into a 2D numpy array of shape (N, 768)."""
+    def embed(
+        self,
+        texts: list[str],
+        is_query: bool = False,
+        batch_size: int | None = None,
+        sort_by_length: bool = True,
+    ) -> np.ndarray:
+        """Convert a list of texts into a 2D numpy array of shape (N, 768).
+
+        When ``sort_by_length=True`` and ``len(texts) > batch_size``, texts are
+        sorted by length before batching to minimize padding waste, then
+        reordered back to match the original input order.
+        """
+        if not texts:
+            return np.empty((0, 768), dtype=np.float32)
+
+        bs = batch_size if batch_size is not None else self.default_batch_size
         if is_query:
             texts = [f"{self.query_instruction}{text}" for text in texts]
 
+        if sort_by_length and len(texts) > bs:
+            # Sort longest-to-shortest or shortest-to-longest so similar lengths share batches.
+            order = np.argsort([len(t) for t in texts])
+            sorted_texts = [texts[i] for i in order]
+
+            sorted_embs = self.model.encode(
+                sorted_texts,
+                batch_size=bs,
+                normalize_embeddings=self.normalize_embeddings,
+                convert_to_numpy=True,
+                show_progress_bar=False,
+            )
+
+            # Restore original input order.
+            embeddings = np.empty_like(sorted_embs, dtype=np.float32)
+            embeddings[order] = np.asarray(sorted_embs, dtype=np.float32)
+            return embeddings
+
         embeddings = self.model.encode(
             texts,
+            batch_size=bs,
             normalize_embeddings=self.normalize_embeddings,
             convert_to_numpy=True,
+            show_progress_bar=False,
         )
         return np.asarray(embeddings, dtype=np.float32)
 
